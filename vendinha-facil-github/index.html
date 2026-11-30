@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#166534" />
+  <title>Vendinha Fácil</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" href="./assets/icon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./css/styles.css" />
+  <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-icon">
+          <i data-lucide="shopping-bag"></i>
+        </div>
+        <div>
+          <h1>Vendinha Fácil</h1>
+          <p>Gestão de Clientes, Produtos e Vendas</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button id="btnSyncAll" class="btn-header" type="button" title="Atualizar dados da planilha">
+          <i data-lucide="refresh-cw" style="width:16px;height:16px;"></i>
+          <span>Atualizar</span>
+        </button>
+        <a href="./testes.html" class="btn-header" title="Abrir Central de Testes">
+          <i data-lucide="flask-conical" style="width:16px;height:16px;"></i>
+          <span>Testes</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="academic-banner">
+      <i data-lucide="shield-alert" style="width:18px;height:18px;flex-shrink:0;"></i>
+      <span>Demonstração acadêmica: utilize apenas dados fictícios nos testes.</span>
+    </div>
+
+    <div id="globalAlert" class="alert hidden" role="alert"></div>
+
+    <!-- TELA 1: INÍCIO -->
+    <section id="view-inicio" class="view-section active">
+      <div class="section-title-row">
+        <h2 class="section-title">
+          <i data-lucide="layout-dashboard" style="width:22px;height:22px;color:#166534;"></i>
+          Painel Geral
+        </h2>
+      </div>
+
+      <div class="quick-grid">
+        <button class="quick-btn" type="button" data-nav="clientes">
+          <div class="quick-icon"><i data-lucide="users"></i></div>
+          <strong>Clientes</strong>
+          <span>Cadastrar e gerenciar</span>
+        </button>
+
+        <button class="quick-btn" type="button" data-nav="produtos">
+          <div class="quick-icon"><i data-lucide="package"></i></div>
+          <strong>Produtos</strong>
+          <span>Estoque e preços</span>
+        </button>
+
+        <button class="quick-btn" type="button" data-nav="nova-venda">
+          <div class="quick-icon"><i data-lucide="shopping-cart"></i></div>
+          <strong>Nova venda</strong>
+          <span>Registrar pedido</span>
+        </button>
+
+        <button class="quick-btn" type="button" data-nav="historico">
+          <div class="quick-icon"><i data-lucide="receipt"></i></div>
+          <strong>Histórico de vendas</strong>
+          <span>Consultar registros</span>
+        </button>
+      </div>
+
+      <div class="card">
+        <h3 class="card-title">
+          <i data-lucide="bar-chart-3" style="width:18px;height:18px;color:#166534;"></i>
+          Indicadores Reais da Planilha
+        </h3>
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-label">Total de clientes</div>
+            <div id="kpiClientes" class="kpi-value">0</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Produtos cadastrados</div>
+            <div id="kpiProdutos" class="kpi-value">0</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Total de unidades em estoque</div>
+            <div id="kpiEstoque" class="kpi-value">0</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Valor das vendas registradas</div>
+            <div id="kpiVendasTotal" class="kpi-value">R$ 0,00</div>
+          </div>
+          <div class="kpi-card full">
+            <div class="kpi-label">Valor das vendas destinadas ao dia primeiro</div>
+            <div id="kpiVendasDiaPrimeiro" class="kpi-value">R$ 0,00</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TELA 2: CLIENTES -->
+    <section id="view-clientes" class="view-section">
+      <div class="section-title-row">
+        <h2 class="section-title">
+          <i data-lucide="users" style="width:22px;height:22px;color:#166534;"></i>
+          Clientes
+        </h2>
+      </div>
+
+      <div class="card">
+        <h3 id="clienteFormTitle" class="card-title">Cadastrar cliente</h3>
+        <form id="formCliente">
+          <input type="hidden" id="clienteEditMode" value="create" />
+
+          <div class="form-group">
+            <label for="clienteNome">Nome completo</label>
+            <input id="clienteNome" type="text" placeholder="Ex.: Lucas Almeida" required />
+          </div>
+
+          <div class="form-group">
+            <label for="clienteTelefone">Telefone (chave única)</label>
+            <input id="clienteTelefone" type="tel" placeholder="Ex.: 61999998888" required />
+            <small id="clienteTelefoneHint" class="field-hint">Informe DDD + número (apenas dígitos).</small>
+          </div>
+
+          <div class="form-row two-cols">
+            <div class="form-group">
+              <label for="clienteCompanhia">Companhia</label>
+              <input id="clienteCompanhia" type="text" placeholder="Ex.: 1ª Cia" required />
+            </div>
+
+            <div class="form-group">
+              <label for="clientePelotao">Pelotão</label>
+              <input id="clientePelotao" type="text" placeholder="Ex.: 2º Pel" required />
+            </div>
+          </div>
+
+          <div class="btn-stack">
+            <button id="btnSalvarCliente" class="btn btn-primary" type="submit">
+              <i data-lucide="user-plus" style="width:18px;height:18px;"></i>
+              <span>Cadastrar cliente</span>
+            </button>
+            <button id="btnCancelarEdicaoCliente" class="btn btn-secondary" type="button" style="display:none;">
+              Cancelar edição
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="form-group" style="margin-bottom:0;">
+          <label for="buscaCliente">Pesquisar cliente</label>
+          <input id="buscaCliente" type="text" placeholder="Buscar por nome, telefone, companhia ou pelotão..." />
+        </div>
+      </div>
+
+      <div id="listaClientes" class="item-list"></div>
+    </section>
+
+    <!-- TELA 3: PRODUTOS -->
+    <section id="view-produtos" class="view-section">
+      <div class="section-title-row">
+        <h2 class="section-title">
+          <i data-lucide="package" style="width:22px;height:22px;color:#166534;"></i>
+          Produtos
+        </h2>
+      </div>
+
+      <div class="card">
+        <h3 id="produtoFormTitle" class="card-title">Cadastrar produto</h3>
+        <form id="formProduto">
+          <input type="hidden" id="produtoEditMode" value="create" />
+          <input type="hidden" id="produtoNomeOriginal" value="" />
+
+          <div class="form-group">
+            <label for="produtoNome">Nome do produto</label>
+            <input id="produtoNome" type="text" placeholder="Ex.: Refrigerante Lata 350ml" required />
+          </div>
+
+          <div class="form-row two-cols">
+            <div class="form-group">
+              <label for="produtoCusto">Preço de custo (R$)</label>
+              <input id="produtoCusto" type="number" step="0.01" min="0" placeholder="0.00" required />
+            </div>
+
+            <div class="form-group">
+              <label for="produtoVenda">Preço de venda (R$)</label>
+              <input id="produtoVenda" type="number" step="0.01" min="0" placeholder="0.00" required />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="produtoEstoque">Estoque atual</label>
+            <input id="produtoEstoque" type="number" step="1" min="0" placeholder="0" required />
+          </div>
+
+          <div class="form-group">
+            <label for="produtoImagem">Imagem PNG (URL)</label>
+            <input id="produtoImagem" type="url" placeholder="https://exemplo.com/produto.png" />
+            <small class="field-hint">Informe o endereço URL de uma imagem PNG (opcional).</small>
+          </div>
+
+          <div class="preview-box">
+            <img id="produtoPreviewImg" class="preview-img" src="./assets/icon.svg" alt="Pré-visualização" />
+            <div>
+              <strong style="font-size:0.88rem;display:block;">Pré-visualização da imagem</strong>
+              <span id="produtoPreviewStatus" style="font-size:0.78rem;color:#475569;">Nenhuma URL informada (ícone padrão).</span>
+            </div>
+          </div>
+
+          <div class="profit-strip">
+            <div class="profit-item">
+              <span>Lucro bruto por unidade</span>
+              <strong id="indicadorLucroUnit">R$ 0,00</strong>
+            </div>
+            <div class="profit-item">
+              <span>Lucro bruto potencial</span>
+              <strong id="indicadorLucroTotal">R$ 0,00</strong>
+            </div>
+          </div>
+
+          <div class="btn-stack">
+            <button id="btnSalvarProduto" class="btn btn-primary" type="submit">
+              <i data-lucide="plus-circle" style="width:18px;height:18px;"></i>
+              <span>Cadastrar produto</span>
+            </button>
+            <button id="btnCancelarEdicaoProduto" class="btn btn-secondary" type="button" style="display:none;">
+              Cancelar edição
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <div id="listaProdutos" class="item-list"></div>
+    </section>
+
+    <!-- TELA 4: NOVA VENDA -->
+    <section id="view-nova-venda" class="view-section">
+      <div class="section-title-row">
+        <h2 class="section-title">
+          <i data-lucide="shopping-cart" style="width:22px;height:22px;color:#166534;"></i>
+          Nova Venda
+        </h2>
+      </div>
+
+      <div class="card">
+        <div class="form-group">
+          <label for="vendaCliente">1. Selecione o cliente</label>
+          <select id="vendaCliente">
+            <option value="">Escolha um cliente cadastrado...</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="vendaProduto">2. Selecione o produto</label>
+          <select id="vendaProduto">
+            <option value="">Escolha um produto...</option>
+          </select>
+          <small id="vendaEstoqueInfo" class="field-hint">Estoque disponível: selecione um produto.</small>
+        </div>
+
+        <div class="form-group">
+          <label for="vendaQuantidade">3. Quantidade</label>
+          <input id="vendaQuantidade" type="number" min="1" step="1" value="1" />
+        </div>
+
+        <button id="btnAdicionarCarrinho" class="btn btn-outline" type="button">
+          <i data-lucide="plus" style="width:18px;height:18px;"></i>
+          <span>Adicionar ao carrinho</span>
+        </button>
+      </div>
+
+      <div class="card">
+        <h3 class="card-title">
+          <i data-lucide="shopping-bag" style="width:18px;height:18px;color:#166534;"></i>
+          Carrinho da Venda
+        </h3>
+
+        <div id="carrinhoLista">
+          <div class="empty-state">Nenhum produto adicionado ao carrinho.</div>
+        </div>
+
+        <label class="toggle-card" id="toggleDiaPrimeiroCard" for="toggleDiaPrimeiro">
+          <div>
+            <strong style="display:block;font-size:0.95rem;">Pagar dia primeiro?</strong>
+            <span id="diaPrimeiroInfo" style="font-size:0.8rem;color:#475569;">
+              Desativado: pagamento imediato pelo valor normal.
+            </span>
+          </div>
+          <span class="switch">
+            <input id="toggleDiaPrimeiro" type="checkbox" />
+            <span class="slider"></span>
+          </span>
+        </label>
+
+        <div class="summary-box">
+          <div class="summary-line">
+            <span>Unidades no carrinho:</span>
+            <strong id="resumoUnidades">0</strong>
+          </div>
+          <div class="summary-line">
+            <span>Valor original:</span>
+            <strong id="resumoOriginal">R$ 0,00</strong>
+          </div>
+          <div class="summary-line" id="linhaAcrescimo" style="display:none;">
+            <span>Acréscimo (R$ 1,00 / un.):</span>
+            <strong id="resumoAcrescimo">R$ 0,00</strong>
+          </div>
+          <div class="summary-line" id="linhaDataDiaPrimeiro" style="display:none;">
+            <span>Próximo dia primeiro:</span>
+            <strong id="resumoDataDiaPrimeiro">-</strong>
+          </div>
+          <div class="summary-line total">
+            <span>Valor final:</span>
+            <strong id="resumoFinal">R$ 0,00</strong>
+          </div>
+        </div>
+
+        <div class="btn-stack">
+          <button id="btnConfirmarVenda" class="btn btn-primary" type="button">
+            <i data-lucide="check-circle-2" style="width:18px;height:18px;"></i>
+            <span>Confirmar venda</span>
+          </button>
+
+          <a id="btnWhatsAppComprovante" class="btn btn-whatsapp" href="#" target="_blank" rel="noopener" style="display:none;">
+            <i data-lucide="message-circle" style="width:18px;height:18px;"></i>
+            <span>Compartilhar comprovante no WhatsApp</span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- TELA 5: HISTÓRICO DE VENDAS -->
+    <section id="view-historico" class="view-section">
+      <div class="section-title-row">
+        <h2 class="section-title">
+          <i data-lucide="receipt" style="width:22px;height:22px;color:#166534;"></i>
+          Histórico de Vendas
+        </h2>
+      </div>
+
+      <div class="card">
+        <div class="form-group">
+          <label for="filtroVendaCliente">Filtrar por cliente</label>
+          <input id="filtroVendaCliente" type="text" placeholder="Nome do cliente..." />
+        </div>
+
+        <div class="form-row two-cols">
+          <div class="form-group" style="margin-bottom:0;">
+            <label for="filtroVendaData">Filtrar por data</label>
+            <input id="filtroVendaData" type="date" />
+          </div>
+
+          <div class="form-group" style="margin-bottom:0;">
+            <label for="filtroVendaDiaPrimeiro">Pagamento no dia primeiro</label>
+            <select id="filtroVendaDiaPrimeiro">
+              <option value="todos">Todos</option>
+              <option value="sim">Sim</option>
+              <option value="nao">Não</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div id="listaVendas" class="item-list"></div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav" aria-label="Navegação principal">
+    <button class="nav-item active" type="button" data-nav="inicio">
+      <i data-lucide="home" style="width:20px;height:20px;"></i>
+      <span>Início</span>
+    </button>
+    <button class="nav-item" type="button" data-nav="clientes">
+      <i data-lucide="users" style="width:20px;height:20px;"></i>
+      <span>Clientes</span>
+    </button>
+    <button class="nav-item" type="button" data-nav="produtos">
+      <i data-lucide="package" style="width:20px;height:20px;"></i>
+      <span>Produtos</span>
+    </button>
+    <button class="nav-item" type="button" data-nav="nova-venda">
+      <i data-lucide="shopping-cart" style="width:20px;height:20px;"></i>
+      <span>Vender</span>
+    </button>
+    <button class="nav-item" type="button" data-nav="historico">
+      <i data-lucide="receipt" style="width:20px;height:20px;"></i>
+      <span>Histórico</span>
+    </button>
+  </nav>
+
+  <script src="./js/config.js"></script>
+  <script src="./js/utils.js"></script>
+  <script src="./js/api.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>

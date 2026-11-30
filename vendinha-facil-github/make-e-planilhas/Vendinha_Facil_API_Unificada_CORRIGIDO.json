@@ -1,0 +1,1716 @@
+{
+    "name": "Vendinha Fácil - API Unificada",
+    "flow": [
+        {
+            "id": 1,
+            "module": "gateway:CustomWebHook",
+            "version": 1,
+            "parameters": {
+                "hook": 3121977,
+                "maxResults": 1
+            },
+            "mapper": {},
+            "metadata": {
+                "designer": {
+                    "x": -300,
+                    "y": 0
+                },
+                "setupValidation": {
+                    "version": 1,
+                    "configuration": "e8db9b4cf3c29e04",
+                    "result": {
+                        "valid": true,
+                        "fields": []
+                    }
+                },
+                "restore": {
+                    "parameters": {
+                        "hook": {
+                            "label": "My gateway-webhook webhook",
+                            "data": {
+                                "editable": "true"
+                            }
+                        }
+                    }
+                },
+                "parameters": [
+                    {
+                        "name": "hook",
+                        "type": "hook:gateway-webhook",
+                        "label": "Webhook",
+                        "required": true
+                    },
+                    {
+                        "name": "maxResults",
+                        "type": "number",
+                        "label": "Maximum number of results"
+                    }
+                ],
+                "interface": [
+                    {
+                        "name": "acao",
+                        "type": "text"
+                    },
+                    {
+                        "name": "utm_source",
+                        "type": "text"
+                    }
+                ]
+            }
+        },
+        {
+            "id": 2,
+            "module": "builtin:BasicRouter",
+            "version": 1,
+            "mapper": null,
+            "metadata": {
+                "designer": {
+                    "x": 0,
+                    "y": 0
+                }
+            },
+            "routes": [
+                {
+                    "flow": [
+                        {
+                            "id": 3,
+                            "module": "google-sheets:addRow",
+                            "version": 2,
+                            "parameters": {
+                                "__IMTCONN__": 12557086
+                            },
+                            "filter": {
+                                "name": "clientes_create",
+                                "conditions": [
+                                    [
+                                        {
+                                            "a": "{{1.acao}}",
+                                            "o": "text:equal",
+                                            "b": "clientes_create"
+                                        }
+                                    ]
+                                ]
+                            },
+                            "mapper": {
+                                "mode": "select",
+                                "insertUnformatted": false,
+                                "valueInputOption": "RAW",
+                                "insertDataOption": "INSERT_ROWS",
+                                "from": "drive",
+                                "spreadsheetId": "/1p66qxhvh_Hf7EHMKe-dTQFP8VwXxbE9plvOJuqHWetg",
+                                "sheetId": "Clientes",
+                                "includesHeaders": true,
+                                "useColumnHeaders": false,
+                                "values": {
+                                    "0": "{{1.nome}}",
+                                    "1": "{{1.telefone}}",
+                                    "2": "{{1.companhia}}",
+                                    "3": "{{1.pelotao}}"
+                                }
+                            },
+                            "metadata": {
+                                "designer": {
+                                    "x": 200,
+                                    "y": -300
+                                }
+                            }
+                        },
+                        {
+                            "id": 4,
+                            "module": "gateway:WebhookRespond",
+                            "version": 1,
+                            "parameters": {},
+                            "mapper": {
+                                "status": "200",
+                                "body": "{\"sucesso\":true,\"mensagem\":\"Registro cadastrado com sucesso\",\"dados\":{}}",
+                                "headers": [
+                                    {
+                                        "key": "Content-Type",
+                                        "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Access-Control-Allow-Origin",
+                                        "value": "*"
+                                    }
+                                ]
+                            },
+                            "metadata": {
+                                "designer": {
+                                    "x": 500,
+                                    "y": -300
+                                }
+                            }
+                        }
+                    ]
+                },
+                {
+                    "flow": [
+                        {
+                            "id": 5,
+                            "module": "google-sheets:filterRows",
+                            "version": 2,
+                            "parameters": {
+                                "__IMTCONN__": 12557086
+                            },
+                            "filter": {
+                                "name": "clientes_read",
+                                "conditions": [
+                                    [
+                                        {
+                                            "a": "{{1.acao}}",
+                                            "o": "text:equal",
+                                            "b": "clientes_read"
+                                        }
+                                    ]
+                                ]
+                            },
+                            "mapper": {
+                                "from": "drive",
+                                "valueRenderOption": "FORMATTED_VALUE",
+                                "dateTimeRenderOption": "FORMATTED_STRING",
+                                "spreadsheetId": "1p66qxhvh_Hf7EHMKe-dTQFP8VwXxbE9plvOJuqHWetg",
+                                "sheetId": "Clientes",
+                                "includesHeaders": true,
+                                "tableFirstRow": "A1:CZ1",
+                                "sortOrder": "asc",
+                                "limit": "1000"
+                            },
+                            "metadata": {
+                                "designer": {
+                                    "x": 200,
+                                    "y": 0
+                                }
+                            }
+                        },
+                        {
+                            "id": 6,
+                            "module": "builtin:BasicAggregator",
+                            "version": 1,
+                            "parameters": {
+                                "feeder": 5
+                            },
+                            "mapper": {
+                                "nome": "{{5.`0`}}",
+                                "telefone": "{{5.`1`}}",
+                                "companhia": "{{5.`2`}}",
+                                "pelotao": "{{5.`3`}}"
+                            },
+                            "metadata": {
+                                "designer": {
+                                    "x": 500,
+                                    "y": 0
+                                }
+                            }
+                        },
+                        {
+                            "id": 13,
+                            "module": "json:TransformToJSON",
+                            "version": 1,
+                            "parameters": {
+                                "space": ""
+                            },
+                            "mapper": {
+                                "object": "{{6.array}}"
+                            },
+                            "metadata": {
+                                "designer": {
+                                    "x": 800,
+                                    "y": 0
+                                }
+                            }
+                        },
+                        {
+                            "id": 14,
+                            "module": "gateway:WebhookRespond",
+                            "version": 1,
+                            "parameters": {},
+                            "mapper": {
+                                "status": "200",
+                                "body": "{\"sucesso\":true,\"mensagem\":\"Operação realizada com sucesso\",\"dados\":{{ifempty(13.json; \"[]\")}}}",
+                                "headers": [
+                                    {
+                                        "key": "Content-Type",
+                                        "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Access-Control-Allow-Origin",
+                                        "value": "*"
+                                    }
+                                ]
+                            },
+                            "metadata": {
+                                "designer": {
+                                    "x": 1100,
+                                    "y": 0
+                                }
+                            }
+                        }
+                    ]
+                },
+                {
+                    "flow": [
+                        {
+                            "id": 20,
+                            "module": "google-sheets:filterRows",
+                            "version": 2,
+                            "parameters": {
+                                "__IMTCONN__": 12557086
+                            },
+                            "filter": {
+                                "name": "clientes_update",
+                                "conditions": [
+                                    [
+                                        {
+                                            "a": "{{1.acao}}",
+                                            "o": "text:equal",
+                                            "b": "clientes_update"
+                                        },
+                                        {
+                                            "a": "{{ifempty(1.telefone_original; 1.telefone)}}",
+                                            "o": "text:notequal",
+                                            "b": ""
+                                        }
+                                    ]
+                                ]
+                            },
+                            "mapper": {
+                                "from": "drive",
+                                "valueRenderOption": "FORMATTED_VALUE",
+                                "dateTimeRenderOption": "FORMATTED_STRING",
+                                "spreadsheetId": "1p66qxhvh_Hf7EHMKe-dTQFP8VwXxbE9plvOJuqHWetg",
+                                "sheetId": "Clientes",
+                                "includesHeaders": true,
+                                "tableFirstRow": "A1:CZ1",
+                                "sortOrder": "asc",
+                                "limit": "2",
+                                "filter": [
+                                    [
+                                        {
+                                            "a": "1",
+                                            "o": "text:equal",
+                                            "b": "{{ifempty(1.telefone_original; 1.telefone)}}"
+                                        }
+                                    ]
+                                ]
+                            },
+                            "metadata": {
+                                "designer": {
+                                    "x": 200,
+                                    "y": 350
+                                }
+                            }
+                        },
+                        {
+                            "id": 21,
+                            "module": "builtin:BasicAggregator",
+                            "version": 1,
+                            "parameters": {
+                                "feeder": 20
+                            },
+                            "mapper": {
+                                "nome": "{{20.`0`}}",
+                                "telefone": "{{20.`1`}}",
+                                "companhia": "{{20.`2`}}",
+                                "pelotao": "{{20.`3`}}",
+                                "linha": "{{20.`__ROW_NUMBER__`}}"
+                            },
+                            "metadata": {
+                                "designer": {
+                                    "x": 500,
+                                    "y": 350
+                                }
+                            }
+                        },
+                        {
+                            "id": 22,
+                            "module": "builtin:BasicRouter",
+                            "version": 1,
+                            "mapper": null,
+                            "metadata": {
+                                "designer": {
+                                    "x": 800,
+                                    "y": 350
+                                }
+                            },
+                            "routes": [
+                                {
+                                    "flow": [
+                                        {
+                                            "id": 23,
+                                            "module": "google-sheets:updateRow",
+                                            "version": 2,
+                                            "parameters": {
+                                                "__IMTCONN__": 12557086
+                                            },
+                                            "filter": {
+                                                "name": "Exatamente um registro",
+                                                "conditions": [
+                                                    [
+                                                        {
+                                                            "a": "{{length(21.array)}}",
+                                                            "o": "number:equal",
+                                                            "b": "1"
+                                                        }
+                                                    ]
+                                                ]
+                                            },
+                                            "mapper": {
+                                                "from": "drive",
+                                                "spreadsheetId": "/1p66qxhvh_Hf7EHMKe-dTQFP8VwXxbE9plvOJuqHWetg",
+                                                "sheetId": "Clientes",
+                                                "includesHeaders": true,
+                                                "mode": "select",
+                                                "valueInputOption": "RAW",
+                                                "rowNumber": "{{get(map(21.array; \"linha\"); 1)}}",
+                                                "useColumnHeaders": false,
+                                                "values": {
+                                                    "0": "{{ifempty(1.nome; get(map(21.array; \"nome\"); 1))}}",
+                                                    "1": "{{ifempty(1.telefone; get(map(21.array; \"telefone\"); 1))}}",
+                                                    "2": "{{ifempty(1.companhia; get(map(21.array; \"companhia\"); 1))}}",
+                                                    "3": "{{ifempty(1.pelotao; get(map(21.array; \"pelotao\"); 1))}}"
+                                                }
+                                            },
+                                            "metadata": {
+                                                "designer": {
+                                                    "x": 1100,
+                                                    "y": 250
+                                                }
+                                            }
+                                        },
+                                        {
+                                            "id": 24,
+                                            "module": "gateway:WebhookRespond",
+                                            "version": 1,
+                                            "parameters": {},
+                                            "mapper": {
+                                                "status": "200",
+                                                "body": "{\"sucesso\":true,\"mensagem\":\"Registro atualizado com sucesso\",\"dados\":{}}",
+                                                "headers": [
+                                                    {
+                                                        "key": "Content-Type",
+                                                        "value": "application/json"
+                                                    },
+                                                    {
+                                                        "key": "Access-Control-Allow-Origin",
+                                                        "value": "*"
+                                                    }
+                                                ]
+                                            },
+                                            "metadata": {
+                                                "designer": {
+                                                    "x": 1400,
+                                                    "y": 250
+                                                }
+                                            }
+                                        }
+                                    ]
+                                },
+                                {
+                                    "flow": [
+                                        {
+                                            "id": 25,
+                                            "module": "gateway:WebhookRespond",
+                                            "version": 1,
+                                            "parameters": {},
+                                            "filter": {
+                                                "name": "Nenhum ou mais de um registro",
+                                                "conditions": [
+                                                    [
+                                                        {
+                                                            "a": "{{length(21.array)}}",
+                                                            "o": "number:notequal",
+                                                            "b": "1"
+                                                        }
+                                                    ]
+                                                ]
+                                            },
+                                            "mapper": {
+                                                "status": "409",
+                                                "body": "{\"sucesso\":false,\"mensagem\":\"Registro ausente ou duplicado; nenhuma linha alterada\"}",
+                                                "headers": [
+                                                    {
+                                                        "key": "Content-Type",
+                                                        "value": "application/json"
+                                                    },
+                                                    {
+                                                        "key": "Access-Control-Allow-Origin",
+                                                        "value": "*"
+                                                    }
+                                                ]
+                                            },
+                                            "metadata": {
+                                                "designer": {
+                                                    "x": 1100,
+                                                    "y": 450
+                                                }
+                                            }
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "flow": [
+                        {
+                            "id": 30,
+                            "module": "google-sheets:filterRows",
+                            "version": 2,
+                            "parameters": {
+                                "__IMTCONN__": 12557086
+                            },
+                            "filter": {
+                                "name": "clientes_delete",
+                                "conditions": [
+                                    [
+                                        {
+                                            "a": "{{1.acao}}",
+                                            "o": "text:equal",
+                                            "b": "clientes_delete"
+                                        },
+                                        {
+                                            "a": "{{1.telefone}}",
+                                            "o": "text:notequal",
+                                            "b": ""
+                                        }
+                                    ]
+                                ]
+                            },
+                            "mapper": {
+                                "from": "drive",
+                                "valueRenderOption": "FORMATTED_VALUE",
+                                "dateTimeRenderOption": "FORMATTED_STRING",
+                                "spreadsheetId": "1p66qxhvh_Hf7EHMKe-dTQFP8VwXxbE9plvOJuqHWetg",
+                                "sheetId": "Clientes",
+                                "includesHeaders": true,
+                                "tableFirstRow": "A1:CZ1",
+                                "sortOrder": "asc",
+                                "limit": "2",
+                                "filter": [
+                                    [
+                                        {
+                                            "a": "1",
+                                            "o": "text:equal",
+                                            "b": "{{1.telefone}}"
+                                        }
+                                    ]
+                                ]
+                            },
+                            "metadata": {
+                                "designer": {
+                                    "x": 200,
+                                    "y": 850
+                                }
+                            }
+                        },
+                        {
+                            "id": 31,
+                            "module": "builtin:BasicAggregator",
+                            "version": 1,
+                            "parameters": {
+                                "feeder": 30
+                            },
+                            "mapper": {
+                                "nome": "{{30.`0`}}",
+                                "telefone": "{{30.`1`}}",
+                                "companhia": "{{30.`2`}}",
+                                "pelotao": "{{30.`3`}}",
+                                "linha": "{{30.`__ROW_NUMBER__`}}"
+                            },
+                            "metadata": {
+                                "designer": {
+                                    "x": 500,
+                                    "y": 850
+                                }
+                            }
+                        },
+                        {
+                            "id": 32,
+                            "module": "builtin:BasicRouter",
+                            "version": 1,
+                            "mapper": null,
+                            "metadata": {
+                                "designer": {
+                                    "x": 800,
+                                    "y": 850
+                                }
+                            },
+                            "routes": [
+                                {
+                                    "flow": [
+                                        {
+                                            "id": 33,
+                                            "module": "google-sheets:deleteRow",
+                                            "version": 2,
+                                            "parameters": {
+                                                "__IMTCONN__": 12557086
+                                            },
+                                            "filter": {
+                                                "name": "Exatamente um registro",
+                                                "conditions": [
+                                                    [
+                                                        {
+                                                            "a": "{{length(31.array)}}",
+                                                            "o": "number:equal",
+                                                            "b": "1"
+                                                        }
+                                                    ]
+                                                ]
+                                            },
+                                            "mapper": {
+                                                "select": "list",
+                                                "rowNumber": "{{get(map(31.array; \"linha\"); 1)}}",
+                                                "from": "drive",
+                                                "spreadsheetId": "/1p66qxhvh_Hf7EHMKe-dTQFP8VwXxbE9plvOJuqHWetg",
+                                                "sheetId": "Clientes"
+                                            },
+                                            "metadata": {
+                                                "designer": {
+                                                    "x": 1100,
+                                                    "y": 750
+                                                }
+                                            }
+                                        },
+                                        {
+                                            "id": 34,
+                                            "module": "gateway:WebhookRespond",
+                                            "version": 1,
+                                            "parameters": {},
+                                            "mapper": {
+                                                "status": "200",
+                                                "body": "{\"sucesso\":true,\"mensagem\":\"Registro excluído com sucesso\",\"dados\":{}}",
+                                                "headers": [
+                                                    {
+                                                        "key": "Content-Type",
+                                                        "value": "application/json"
+                                                    },
+                                                    {
+                                                        "key": "Access-Control-Allow-Origin",
+                                                        "value": "*"
+                                                    }
+                                                ]
+                                            },
+                                            "metadata": {
+                                                "designer": {
+                                                    "x": 1400,
+                                                    "y": 750
+                                                }
+                                            }
+                                        }
+                                    ]
+                                },
+                                {
+                                    "flow": [
+                                        {
+                                            "id": 35,
+                                            "module": "gateway:WebhookRespond",
+                                            "version": 1,
+                                            "parameters": {},
+                                            "filter": {
+                                                "name": "Nenhum ou mais de um registro",
+                                                "conditions": [
+                                                    [
+                                                        {
+                                                            "a": "{{length(31.array)}}",
+                                                            "o": "number:notequal",
+                                                            "b": "1"
+                                                        }
+                                                    ]
+                                                ]
+                                            },
+                                            "mapper": {
+                                                "status": "409",
+                                                "body": "{\"sucesso\":false,\"mensagem\":\"Registro ausente ou duplicado; nenhuma linha alterada\"}",
+                                                "headers": [
+                                                    {
+                                                        "key": "Content-Type",
+                                                        "value": "application/json"
+                                                    },
+                                                    {
+                                                        "key": "Access-Control-Allow-Origin",
+                                                        "value": "*"
+                                                    }
+                                                ]
+                                            },
+                                            "metadata": {
+                                                "designer": {
+                                                    "x": 1100,
+                                                    "y": 950
+                                                }
+                                            }
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "flow": [
+                        {
+                            "id": 91,
+                            "module": "gateway:WebhookRespond",
+                            "version": 1,
+                            "parameters": {},
+                            "filter": {
+                                "name": "Chave ausente",
+                                "conditions": [
+                                    [
+                                        {
+                                            "a": "{{1.acao}}",
+                                            "o": "text:equal",
+                                            "b": "clientes_update"
+                                        },
+                                        {
+                                            "a": "{{ifempty(1.telefone_original; 1.telefone)}}",
+                                            "o": "text:equal",
+                                            "b": ""
+                                        }
+                                    ]
+                                ]
+                            },
+                            "mapper": {
+                                "status": "400",
+                                "body": "{\"sucesso\":false,\"mensagem\":\"Informe telefone\"}",
+                                "headers": [
+                                    {
+                                        "key": "Content-Type",
+                                        "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Access-Control-Allow-Origin",
+                                        "value": "*"
+                                    }
+                                ]
+                            },
+                            "metadata": {
+                                "designer": {
+                                    "x": 200,
+                                    "y": 1650
+                                }
+                            }
+                        }
+                    ]
+                },
+                {
+                    "flow": [
+                        {
+                            "id": 92,
+                            "module": "gateway:WebhookRespond",
+                            "version": 1,
+                            "parameters": {},
+                            "filter": {
+                                "name": "Chave ausente",
+                                "conditions": [
+                                    [
+                                        {
+                                            "a": "{{1.acao}}",
+                                            "o": "text:equal",
+                                            "b": "clientes_delete"
+                                        },
+                                        {
+                                            "a": "{{1.telefone}}",
+                                            "o": "text:equal",
+                                            "b": ""
+                                        }
+                                    ]
+                                ]
+                            },
+                            "mapper": {
+                                "status": "400",
+                                "body": "{\"sucesso\":false,\"mensagem\":\"Informe telefone\"}",
+                                "headers": [
+                                    {
+                                        "key": "Content-Type",
+                                        "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Access-Control-Allow-Origin",
+                                        "value": "*"
+                                    }
+                                ]
+                            },
+                            "metadata": {
+                                "designer": {
+                                    "x": 200,
+                                    "y": 1850
+                                }
+                            }
+                        }
+                    ]
+                },
+                {
+                    "flow": [
+                        {
+                            "id": 103,
+                            "module": "google-sheets:addRow",
+                            "version": 2,
+                            "parameters": {
+                                "__IMTCONN__": 12557086
+                            },
+                            "filter": {
+                                "name": "produtos_create",
+                                "conditions": [
+                                    [
+                                        {
+                                            "a": "{{1.acao}}",
+                                            "o": "text:equal",
+                                            "b": "produtos_create"
+                                        }
+                                    ]
+                                ]
+                            },
+                            "mapper": {
+                                "from": "drive",
+                                "spreadsheetId": "/1p66qxhvh_Hf7EHMKe-dTQFP8VwXxbE9plvOJuqHWetg",
+                                "sheetId": "Produtos",
+                                "includesHeaders": true,
+                                "mode": "select",
+                                "insertUnformatted": false,
+                                "valueInputOption": "RAW",
+                                "insertDataOption": "INSERT_ROWS",
+                                "useColumnHeaders": false,
+                                "values": {
+                                    "0": "{{1.nome_produto}}",
+                                    "1": "{{1.preco_custo}}",
+                                    "2": "{{1.preco_venda}}",
+                                    "3": "{{1.estoque_atual}}",
+                                    "4": "{{1.imagem}}"
+                                }
+                            },
+                            "metadata": {
+                                "designer": {
+                                    "x": 200,
+                                    "y": 1900
+                                }
+                            }
+                        },
+                        {
+                            "id": 104,
+                            "module": "gateway:WebhookRespond",
+                            "version": 1,
+                            "parameters": {},
+                            "mapper": {
+                                "status": "200",
+                                "body": "{\"sucesso\":true,\"mensagem\":\"Registro cadastrado com sucesso\",\"dados\":{}}",
+                                "headers": [
+                                    {
+                                        "key": "Content-Type",
+                                        "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Access-Control-Allow-Origin",
+                                        "value": "*"
+                                    }
+                                ]
+                            },
+                            "metadata": {
+                                "designer": {
+                                    "x": 500,
+                                    "y": 1900
+                                }
+                            }
+                        }
+                    ]
+                },
+                {
+                    "flow": [
+                        {
+                            "id": 105,
+                            "module": "google-sheets:filterRows",
+                            "version": 2,
+                            "parameters": {
+                                "__IMTCONN__": 12557086
+                            },
+                            "filter": {
+                                "name": "produtos_read",
+                                "conditions": [
+                                    [
+                                        {
+                                            "a": "{{1.acao}}",
+                                            "o": "text:equal",
+                                            "b": "produtos_read"
+                                        }
+                                    ]
+                                ]
+                            },
+                            "mapper": {
+                                "from": "drive",
+                                "valueRenderOption": "FORMATTED_VALUE",
+                                "dateTimeRenderOption": "FORMATTED_STRING",
+                                "spreadsheetId": "1p66qxhvh_Hf7EHMKe-dTQFP8VwXxbE9plvOJuqHWetg",
+                                "sheetId": "Produtos",
+                                "includesHeaders": true,
+                                "tableFirstRow": "A1:CZ1",
+                                "sortOrder": "asc",
+                                "limit": "1000"
+                            },
+                            "metadata": {
+                                "designer": {
+                                    "x": 200,
+                                    "y": 2200
+                                }
+                            }
+                        },
+                        {
+                            "id": 106,
+                            "module": "builtin:BasicAggregator",
+                            "version": 1,
+                            "parameters": {
+                                "feeder": 105
+                            },
+                            "mapper": {
+                                "nome_produto": "{{105.`0`}}",
+                                "preco_custo": "{{105.`1`}}",
+                                "preco_venda": "{{105.`2`}}",
+                                "estoque_atual": "{{105.`3`}}",
+                                "imagem": "{{105.`4`}}"
+                            },
+                            "metadata": {
+                                "designer": {
+                                    "x": 500,
+                                    "y": 2200
+                                }
+                            }
+                        },
+                        {
+                            "id": 113,
+                            "module": "json:TransformToJSON",
+                            "version": 1,
+                            "parameters": {
+                                "space": ""
+                            },
+                            "mapper": {
+                                "object": "{{106.array}}"
+                            },
+                            "metadata": {
+                                "designer": {
+                                    "x": 800,
+                                    "y": 2200
+                                }
+                            }
+                        },
+                        {
+                            "id": 114,
+                            "module": "gateway:WebhookRespond",
+                            "version": 1,
+                            "parameters": {},
+                            "mapper": {
+                                "status": "200",
+                                "body": "{\"sucesso\":true,\"mensagem\":\"Operação realizada com sucesso\",\"dados\":{{ifempty(113.json; \"[]\")}}}",
+                                "headers": [
+                                    {
+                                        "key": "Content-Type",
+                                        "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Access-Control-Allow-Origin",
+                                        "value": "*"
+                                    }
+                                ]
+                            },
+                            "metadata": {
+                                "designer": {
+                                    "x": 1100,
+                                    "y": 2200
+                                }
+                            }
+                        }
+                    ]
+                },
+                {
+                    "flow": [
+                        {
+                            "id": 120,
+                            "module": "google-sheets:filterRows",
+                            "version": 2,
+                            "parameters": {
+                                "__IMTCONN__": 12557086
+                            },
+                            "filter": {
+                                "name": "produtos_update",
+                                "conditions": [
+                                    [
+                                        {
+                                            "a": "{{1.acao}}",
+                                            "o": "text:equal",
+                                            "b": "produtos_update"
+                                        },
+                                        {
+                                            "a": "{{1.nome_produto_original}}",
+                                            "o": "text:notequal",
+                                            "b": ""
+                                        }
+                                    ]
+                                ]
+                            },
+                            "mapper": {
+                                "from": "drive",
+                                "valueRenderOption": "FORMATTED_VALUE",
+                                "dateTimeRenderOption": "FORMATTED_STRING",
+                                "spreadsheetId": "1p66qxhvh_Hf7EHMKe-dTQFP8VwXxbE9plvOJuqHWetg",
+                                "sheetId": "Produtos",
+                                "includesHeaders": true,
+                                "tableFirstRow": "A1:CZ1",
+                                "sortOrder": "asc",
+                                "limit": "2",
+                                "filter": [
+                                    [
+                                        {
+                                            "a": "0",
+                                            "o": "text:equal",
+                                            "b": "{{1.nome_produto_original}}"
+                                        }
+                                    ]
+                                ]
+                            },
+                            "metadata": {
+                                "designer": {
+                                    "x": 200,
+                                    "y": 2550
+                                }
+                            }
+                        },
+                        {
+                            "id": 121,
+                            "module": "builtin:BasicAggregator",
+                            "version": 1,
+                            "parameters": {
+                                "feeder": 120
+                            },
+                            "mapper": {
+                                "nome_produto": "{{120.`0`}}",
+                                "preco_custo": "{{120.`1`}}",
+                                "preco_venda": "{{120.`2`}}",
+                                "estoque_atual": "{{120.`3`}}",
+                                "imagem": "{{120.`4`}}",
+                                "linha": "{{120.`__ROW_NUMBER__`}}"
+                            },
+                            "metadata": {
+                                "designer": {
+                                    "x": 500,
+                                    "y": 2550
+                                }
+                            }
+                        },
+                        {
+                            "id": 122,
+                            "module": "builtin:BasicRouter",
+                            "version": 1,
+                            "mapper": null,
+                            "metadata": {
+                                "designer": {
+                                    "x": 800,
+                                    "y": 2550
+                                }
+                            },
+                            "routes": [
+                                {
+                                    "flow": [
+                                        {
+                                            "id": 123,
+                                            "module": "google-sheets:updateRow",
+                                            "version": 2,
+                                            "parameters": {
+                                                "__IMTCONN__": 12557086
+                                            },
+                                            "filter": {
+                                                "name": "Exatamente um registro",
+                                                "conditions": [
+                                                    [
+                                                        {
+                                                            "a": "{{length(121.array)}}",
+                                                            "o": "number:equal",
+                                                            "b": "1"
+                                                        }
+                                                    ]
+                                                ]
+                                            },
+                                            "mapper": {
+                                                "from": "drive",
+                                                "spreadsheetId": "/1p66qxhvh_Hf7EHMKe-dTQFP8VwXxbE9plvOJuqHWetg",
+                                                "sheetId": "Produtos",
+                                                "includesHeaders": true,
+                                                "mode": "select",
+                                                "valueInputOption": "RAW",
+                                                "rowNumber": "{{get(map(121.array; \"linha\"); 1)}}",
+                                                "useColumnHeaders": false,
+                                                "values": {
+                                                    "0": "{{ifempty(1.nome_produto; get(map(121.array; \"nome_produto\"); 1))}}",
+                                                    "1": "{{ifempty(1.preco_custo; get(map(121.array; \"preco_custo\"); 1))}}",
+                                                    "2": "{{ifempty(1.preco_venda; get(map(121.array; \"preco_venda\"); 1))}}",
+                                                    "3": "{{ifempty(1.estoque_atual; get(map(121.array; \"estoque_atual\"); 1))}}",
+                                                    "4": "{{ifempty(1.imagem; get(map(121.array; \"imagem\"); 1))}}"
+                                                }
+                                            },
+                                            "metadata": {
+                                                "designer": {
+                                                    "x": 1100,
+                                                    "y": 2450
+                                                }
+                                            }
+                                        },
+                                        {
+                                            "id": 124,
+                                            "module": "gateway:WebhookRespond",
+                                            "version": 1,
+                                            "parameters": {},
+                                            "mapper": {
+                                                "status": "200",
+                                                "body": "{\"sucesso\":true,\"mensagem\":\"Registro atualizado com sucesso\",\"dados\":{}}",
+                                                "headers": [
+                                                    {
+                                                        "key": "Content-Type",
+                                                        "value": "application/json"
+                                                    },
+                                                    {
+                                                        "key": "Access-Control-Allow-Origin",
+                                                        "value": "*"
+                                                    }
+                                                ]
+                                            },
+                                            "metadata": {
+                                                "designer": {
+                                                    "x": 1400,
+                                                    "y": 2450
+                                                }
+                                            }
+                                        }
+                                    ]
+                                },
+                                {
+                                    "flow": [
+                                        {
+                                            "id": 125,
+                                            "module": "gateway:WebhookRespond",
+                                            "version": 1,
+                                            "parameters": {},
+                                            "filter": {
+                                                "name": "Nenhum ou mais de um registro",
+                                                "conditions": [
+                                                    [
+                                                        {
+                                                            "a": "{{length(121.array)}}",
+                                                            "o": "number:notequal",
+                                                            "b": "1"
+                                                        }
+                                                    ]
+                                                ]
+                                            },
+                                            "mapper": {
+                                                "status": "409",
+                                                "body": "{\"sucesso\":false,\"mensagem\":\"Registro ausente ou duplicado; nenhuma linha alterada\"}",
+                                                "headers": [
+                                                    {
+                                                        "key": "Content-Type",
+                                                        "value": "application/json"
+                                                    },
+                                                    {
+                                                        "key": "Access-Control-Allow-Origin",
+                                                        "value": "*"
+                                                    }
+                                                ]
+                                            },
+                                            "metadata": {
+                                                "designer": {
+                                                    "x": 1100,
+                                                    "y": 2650
+                                                }
+                                            }
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "flow": [
+                        {
+                            "id": 130,
+                            "module": "google-sheets:filterRows",
+                            "version": 2,
+                            "parameters": {
+                                "__IMTCONN__": 12557086
+                            },
+                            "filter": {
+                                "name": "produtos_delete",
+                                "conditions": [
+                                    [
+                                        {
+                                            "a": "{{1.acao}}",
+                                            "o": "text:equal",
+                                            "b": "produtos_delete"
+                                        },
+                                        {
+                                            "a": "{{1.nome_produto}}",
+                                            "o": "text:notequal",
+                                            "b": ""
+                                        }
+                                    ]
+                                ]
+                            },
+                            "mapper": {
+                                "from": "drive",
+                                "valueRenderOption": "FORMATTED_VALUE",
+                                "dateTimeRenderOption": "FORMATTED_STRING",
+                                "spreadsheetId": "1p66qxhvh_Hf7EHMKe-dTQFP8VwXxbE9plvOJuqHWetg",
+                                "sheetId": "Produtos",
+                                "includesHeaders": true,
+                                "tableFirstRow": "A1:CZ1",
+                                "sortOrder": "asc",
+                                "limit": "2",
+                                "filter": [
+                                    [
+                                        {
+                                            "a": "0",
+                                            "o": "text:equal",
+                                            "b": "{{1.nome_produto}}"
+                                        }
+                                    ]
+                                ]
+                            },
+                            "metadata": {
+                                "designer": {
+                                    "x": 200,
+                                    "y": 3050
+                                }
+                            }
+                        },
+                        {
+                            "id": 131,
+                            "module": "builtin:BasicAggregator",
+                            "version": 1,
+                            "parameters": {
+                                "feeder": 130
+                            },
+                            "mapper": {
+                                "nome_produto": "{{130.`0`}}",
+                                "preco_custo": "{{130.`1`}}",
+                                "preco_venda": "{{130.`2`}}",
+                                "estoque_atual": "{{130.`3`}}",
+                                "imagem": "{{130.`4`}}",
+                                "linha": "{{130.`__ROW_NUMBER__`}}"
+                            },
+                            "metadata": {
+                                "designer": {
+                                    "x": 500,
+                                    "y": 3050
+                                }
+                            }
+                        },
+                        {
+                            "id": 132,
+                            "module": "builtin:BasicRouter",
+                            "version": 1,
+                            "mapper": null,
+                            "metadata": {
+                                "designer": {
+                                    "x": 800,
+                                    "y": 3050
+                                }
+                            },
+                            "routes": [
+                                {
+                                    "flow": [
+                                        {
+                                            "id": 133,
+                                            "module": "google-sheets:deleteRow",
+                                            "version": 2,
+                                            "parameters": {
+                                                "__IMTCONN__": 12557086
+                                            },
+                                            "filter": {
+                                                "name": "Exatamente um registro",
+                                                "conditions": [
+                                                    [
+                                                        {
+                                                            "a": "{{length(131.array)}}",
+                                                            "o": "number:equal",
+                                                            "b": "1"
+                                                        }
+                                                    ]
+                                                ]
+                                            },
+                                            "mapper": {
+                                                "select": "list",
+                                                "rowNumber": "{{get(map(131.array; \"linha\"); 1)}}",
+                                                "from": "drive",
+                                                "spreadsheetId": "/1p66qxhvh_Hf7EHMKe-dTQFP8VwXxbE9plvOJuqHWetg",
+                                                "sheetId": "Produtos"
+                                            },
+                                            "metadata": {
+                                                "designer": {
+                                                    "x": 1100,
+                                                    "y": 2950
+                                                }
+                                            }
+                                        },
+                                        {
+                                            "id": 134,
+                                            "module": "gateway:WebhookRespond",
+                                            "version": 1,
+                                            "parameters": {},
+                                            "mapper": {
+                                                "status": "200",
+                                                "body": "{\"sucesso\":true,\"mensagem\":\"Registro excluído com sucesso\",\"dados\":{}}",
+                                                "headers": [
+                                                    {
+                                                        "key": "Content-Type",
+                                                        "value": "application/json"
+                                                    },
+                                                    {
+                                                        "key": "Access-Control-Allow-Origin",
+                                                        "value": "*"
+                                                    }
+                                                ]
+                                            },
+                                            "metadata": {
+                                                "designer": {
+                                                    "x": 1400,
+                                                    "y": 2950
+                                                }
+                                            }
+                                        }
+                                    ]
+                                },
+                                {
+                                    "flow": [
+                                        {
+                                            "id": 135,
+                                            "module": "gateway:WebhookRespond",
+                                            "version": 1,
+                                            "parameters": {},
+                                            "filter": {
+                                                "name": "Nenhum ou mais de um registro",
+                                                "conditions": [
+                                                    [
+                                                        {
+                                                            "a": "{{length(131.array)}}",
+                                                            "o": "number:notequal",
+                                                            "b": "1"
+                                                        }
+                                                    ]
+                                                ]
+                                            },
+                                            "mapper": {
+                                                "status": "409",
+                                                "body": "{\"sucesso\":false,\"mensagem\":\"Registro ausente ou duplicado; nenhuma linha alterada\"}",
+                                                "headers": [
+                                                    {
+                                                        "key": "Content-Type",
+                                                        "value": "application/json"
+                                                    },
+                                                    {
+                                                        "key": "Access-Control-Allow-Origin",
+                                                        "value": "*"
+                                                    }
+                                                ]
+                                            },
+                                            "metadata": {
+                                                "designer": {
+                                                    "x": 1100,
+                                                    "y": 3150
+                                                }
+                                            }
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "flow": [
+                        {
+                            "id": 191,
+                            "module": "gateway:WebhookRespond",
+                            "version": 1,
+                            "parameters": {},
+                            "filter": {
+                                "name": "Chave ausente",
+                                "conditions": [
+                                    [
+                                        {
+                                            "a": "{{1.acao}}",
+                                            "o": "text:equal",
+                                            "b": "produtos_update"
+                                        },
+                                        {
+                                            "a": "{{1.nome_produto_original}}",
+                                            "o": "text:equal",
+                                            "b": ""
+                                        }
+                                    ]
+                                ]
+                            },
+                            "mapper": {
+                                "status": "400",
+                                "body": "{\"sucesso\":false,\"mensagem\":\"Informe nome_produto_original\"}",
+                                "headers": [
+                                    {
+                                        "key": "Content-Type",
+                                        "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Access-Control-Allow-Origin",
+                                        "value": "*"
+                                    }
+                                ]
+                            },
+                            "metadata": {
+                                "designer": {
+                                    "x": 200,
+                                    "y": 3850
+                                }
+                            }
+                        }
+                    ]
+                },
+                {
+                    "flow": [
+                        {
+                            "id": 192,
+                            "module": "gateway:WebhookRespond",
+                            "version": 1,
+                            "parameters": {},
+                            "filter": {
+                                "name": "Chave ausente",
+                                "conditions": [
+                                    [
+                                        {
+                                            "a": "{{1.acao}}",
+                                            "o": "text:equal",
+                                            "b": "produtos_delete"
+                                        },
+                                        {
+                                            "a": "{{1.nome_produto}}",
+                                            "o": "text:equal",
+                                            "b": ""
+                                        }
+                                    ]
+                                ]
+                            },
+                            "mapper": {
+                                "status": "400",
+                                "body": "{\"sucesso\":false,\"mensagem\":\"Informe nome_produto\"}",
+                                "headers": [
+                                    {
+                                        "key": "Content-Type",
+                                        "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Access-Control-Allow-Origin",
+                                        "value": "*"
+                                    }
+                                ]
+                            },
+                            "metadata": {
+                                "designer": {
+                                    "x": 200,
+                                    "y": 4050
+                                }
+                            }
+                        }
+                    ]
+                },
+                {
+                    "flow": [
+                        {
+                            "id": 203,
+                            "module": "google-sheets:addRow",
+                            "version": 2,
+                            "parameters": {
+                                "__IMTCONN__": 12557086
+                            },
+                            "filter": {
+                                "name": "vendas_registrar",
+                                "conditions": [
+                                    [
+                                        {
+                                            "a": "{{1.acao}}",
+                                            "o": "text:equal",
+                                            "b": "vendas_registrar"
+                                        }
+                                    ]
+                                ]
+                            },
+                            "mapper": {
+                                "from": "drive",
+                                "spreadsheetId": "/1p66qxhvh_Hf7EHMKe-dTQFP8VwXxbE9plvOJuqHWetg",
+                                "sheetId": "Vendas",
+                                "includesHeaders": true,
+                                "mode": "select",
+                                "insertUnformatted": false,
+                                "valueInputOption": "RAW",
+                                "insertDataOption": "INSERT_ROWS",
+                                "useColumnHeaders": false,
+                                "values": {
+                                    "0": "{{1.cliente}}",
+                                    "1": "{{1.data_venda}}",
+                                    "2": "{{1.valor_total}}",
+                                    "3": "{{1.pagar_dia_primeiro}}",
+                                    "4": "{{1.valor_pago}}",
+                                    "5": "{{1.data_pagamento}}",
+                                    "6": "{{1.saldo_dia_primeiro}}",
+                                    "7": "{{1.pago_no_mes}}",
+                                    "8": "{{ifempty(1.status; \"pago\")}}"
+                                }
+                            },
+                            "metadata": {
+                                "designer": {
+                                    "x": 200,
+                                    "y": 4100
+                                }
+                            }
+                        },
+                        {
+                            "id": 204,
+                            "module": "gateway:WebhookRespond",
+                            "version": 1,
+                            "parameters": {},
+                            "mapper": {
+                                "status": "200",
+                                "body": "{\"sucesso\":true,\"mensagem\":\"Registro cadastrado com sucesso\",\"dados\":{}}",
+                                "headers": [
+                                    {
+                                        "key": "Content-Type",
+                                        "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Access-Control-Allow-Origin",
+                                        "value": "*"
+                                    }
+                                ]
+                            },
+                            "metadata": {
+                                "designer": {
+                                    "x": 500,
+                                    "y": 4100
+                                }
+                            }
+                        }
+                    ]
+                },
+                {
+                    "flow": [
+                        {
+                            "id": 205,
+                            "module": "google-sheets:filterRows",
+                            "version": 2,
+                            "parameters": {
+                                "__IMTCONN__": 12557086
+                            },
+                            "filter": {
+                                "name": "vendas_read",
+                                "conditions": [
+                                    [
+                                        {
+                                            "a": "{{1.acao}}",
+                                            "o": "text:equal",
+                                            "b": "vendas_read"
+                                        }
+                                    ]
+                                ]
+                            },
+                            "mapper": {
+                                "from": "drive",
+                                "valueRenderOption": "FORMATTED_VALUE",
+                                "dateTimeRenderOption": "FORMATTED_STRING",
+                                "spreadsheetId": "1p66qxhvh_Hf7EHMKe-dTQFP8VwXxbE9plvOJuqHWetg",
+                                "sheetId": "Vendas",
+                                "includesHeaders": true,
+                                "tableFirstRow": "A1:CZ1",
+                                "sortOrder": "asc",
+                                "limit": "1000"
+                            },
+                            "metadata": {
+                                "designer": {
+                                    "x": 200,
+                                    "y": 4400
+                                }
+                            }
+                        },
+                        {
+                            "id": 206,
+                            "module": "builtin:BasicAggregator",
+                            "version": 1,
+                            "parameters": {
+                                "feeder": 205
+                            },
+                            "mapper": {
+                                "cliente": "{{205.`0`}}",
+                                "data_venda": "{{205.`1`}}",
+                                "total": "{{205.`2`}}",
+                                "pagar_dia_primeiro": "{{205.`3`}}",
+                                "valor_pago": "{{205.`4`}}",
+                                "data_pagamento": "{{205.`5`}}",
+                                "saldo_dia_primeiro": "{{205.`6`}}",
+                                "pago_no_mes": "{{205.`7`}}",
+                                "status": "{{205.`8`}}"
+                            },
+                            "metadata": {
+                                "designer": {
+                                    "x": 500,
+                                    "y": 4400
+                                }
+                            }
+                        },
+                        {
+                            "id": 213,
+                            "module": "json:TransformToJSON",
+                            "version": 1,
+                            "parameters": {
+                                "space": ""
+                            },
+                            "mapper": {
+                                "object": "{{206.array}}"
+                            },
+                            "metadata": {
+                                "designer": {
+                                    "x": 800,
+                                    "y": 4400
+                                }
+                            }
+                        },
+                        {
+                            "id": 214,
+                            "module": "gateway:WebhookRespond",
+                            "version": 1,
+                            "parameters": {},
+                            "mapper": {
+                                "status": "200",
+                                "body": "{\"sucesso\":true,\"mensagem\":\"Operação realizada com sucesso\",\"dados\":{{ifempty(213.json; \"[]\")}}}",
+                                "headers": [
+                                    {
+                                        "key": "Content-Type",
+                                        "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Access-Control-Allow-Origin",
+                                        "value": "*"
+                                    }
+                                ]
+                            },
+                            "metadata": {
+                                "designer": {
+                                    "x": 1100,
+                                    "y": 4400
+                                }
+                            }
+                        }
+                    ]
+                },
+                {
+                    "flow": [
+                        {
+                            "id": 390,
+                            "module": "gateway:WebhookRespond",
+                            "version": 1,
+                            "parameters": {},
+                            "filter": {
+                                "name": "Ação inválida",
+                                "conditions": [
+                                    [
+                                        {
+                                            "a": "{{1.acao}}",
+                                            "o": "text:notequal",
+                                            "b": "clientes_create"
+                                        },
+                                        {
+                                            "a": "{{1.acao}}",
+                                            "o": "text:notequal",
+                                            "b": "clientes_read"
+                                        },
+                                        {
+                                            "a": "{{1.acao}}",
+                                            "o": "text:notequal",
+                                            "b": "clientes_update"
+                                        },
+                                        {
+                                            "a": "{{1.acao}}",
+                                            "o": "text:notequal",
+                                            "b": "clientes_delete"
+                                        },
+                                        {
+                                            "a": "{{1.acao}}",
+                                            "o": "text:notequal",
+                                            "b": "produtos_create"
+                                        },
+                                        {
+                                            "a": "{{1.acao}}",
+                                            "o": "text:notequal",
+                                            "b": "produtos_read"
+                                        },
+                                        {
+                                            "a": "{{1.acao}}",
+                                            "o": "text:notequal",
+                                            "b": "produtos_update"
+                                        },
+                                        {
+                                            "a": "{{1.acao}}",
+                                            "o": "text:notequal",
+                                            "b": "produtos_delete"
+                                        },
+                                        {
+                                            "a": "{{1.acao}}",
+                                            "o": "text:notequal",
+                                            "b": "vendas_registrar"
+                                        },
+                                        {
+                                            "a": "{{1.acao}}",
+                                            "o": "text:notequal",
+                                            "b": "vendas_read"
+                                        }
+                                    ]
+                                ]
+                            },
+                            "mapper": {
+                                "status": "400",
+                                "body": "{\"sucesso\":false,\"mensagem\":\"Ação não reconhecida ou parâmetros obrigatórios ausentes\"}",
+                                "headers": [
+                                    {
+                                        "key": "Content-Type",
+                                        "value": "application/json"
+                                    },
+                                    {
+                                        "key": "Access-Control-Allow-Origin",
+                                        "value": "*"
+                                    }
+                                ]
+                            },
+                            "metadata": {
+                                "designer": {
+                                    "x": 200,
+                                    "y": 6600
+                                }
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ],
+    "metadata": {
+        "instant": true,
+        "version": 1,
+        "scenario": {
+            "roundtrips": 1,
+            "maxErrors": 3,
+            "autoCommit": true,
+            "autoCommitTriggerLast": true,
+            "sequential": false,
+            "slots": null,
+            "confidential": false,
+            "dataloss": false,
+            "dlq": false,
+            "freshVariables": false
+        },
+        "designer": {
+            "orphans": []
+        },
+        "zone": "us2.make.com",
+        "notes": []
+    }
+}
