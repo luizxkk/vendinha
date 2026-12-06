@@ -1,0 +1,903 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#166534">
+  <meta name="description" content="Vendinha Fácil — Controle de clientes, estoque e vendas na palma da mão.">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2714%27 fill=%27%23166534%27/%3E%3Cpath d=%27M18 18 L32 48 L46 18%27 fill=%27none%27 stroke=%27%23fff%27 stroke-width=%277%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27/%3E%3C/svg%3E">
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+ 
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="stylesheet" href="styles.css">
+  <title>Vendinha Fácil</title>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a href="#home" class="brand" data-go="home">
+        <div class="brand-badge" aria-hidden="true">V</div>
+        <div class="brand-text">
+          <span class="brand-title">Vendinha Fácil</span>
+          <span class="brand-sub">Controle rápido de vendas</span>
+        </div>
+      </a>
+      <span id="net-pill" class="status-pill" aria-live="polite">
+        <span class="status-dot"></span>
+        <span id="net-txt">Pronto</span>
+      </span>
+    </div>
+  </header>
+
+  <main id="app"></main>
+
+  <nav id="nav" class="bottom-nav" aria-label="Navegação principal"></nav>
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+  <script>
+    const $ = s => document.querySelector(s);
+    const e = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[c]));
+    const R = VF.brl;
+
+    let rota = 'home';
+    let edit = null;
+    let cart = [];
+    let ultima = null;
+    let prim = false;
+    let vcli = '';
+    let vprod = '';
+
+    const IC = {
+      home: 'M3 10.5L12 3l9 7.5V20a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1v-9.5z',
+      clientes: 'M16 11a4 4 0 10-8 0 4 4 0 008 0zm-11 9a7 7 0 0114 0',
+      produtos: 'M21 8l-9-5-9 5v8l9 5 9-5V8zm-9 5L3 8m9 5l9-5m-9 5v8',
+      vender: 'M3 4h2l2.4 11.2a1 1 0 001 .8h9.8a1 1 0 001-.8L21 7H6',
+      historico: 'M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z',
+      search: 'M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z',
+      plus: 'M12 5v14M5 12h14',
+      wa: 'M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z',
+      wallet: 'M3 7a2 2 0 012-2h14a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2V7zm14 5h.01',
+      cal: 'M8 3v3m8-3v3M4 9h16M5 5h14a1 1 0 011 1v13a1 1 0 01-1 1H5a1 1 0 01-1-1V6a1 1 0 011-1z',
+      check: 'M5 13l4 4L19 7',
+      download: 'M12 4v12m0 0l-4-4m4 4l4-4M4 20h16',
+      upload: 'M12 16V4m0 0l-4 4m4-4l4 4M4 20h16',
+      chevron: 'M9 18l6-6-6-6'
+    };
+
+    const svg = (k, sz = 20) => `<svg width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${IC[k]}"/></svg>`;
+
+    const NAV = [
+      ['home', 'Início'],
+      ['clientes', 'Clientes'],
+      ['produtos', 'Estoque'],
+      ['vender', 'Vender'],
+      ['historico', 'Histórico']
+    ];
+
+    function updateNetStatus() {
+      const pill = $('#net-pill');
+      const txt = $('#net-txt');
+      if (!pill || !txt) return;
+      const online = navigator.onLine !== false;
+      pill.className = online ? 'status-pill' : 'status-pill offline';
+      txt.textContent = online ? 'Offline pronto' : 'Modo offline';
+    }
+    window.addEventListener('online', updateNetStatus);
+    window.addEventListener('offline', updateNetStatus);
+
+    function toast(m, err) {
+      const t = $('#toast');
+      t.textContent = m;
+      t.className = (err ? 'err ' : 'ok ') + 'show';
+      clearTimeout(toast.t);
+      toast.t = setTimeout(() => { t.className = ''; }, 3400);
+    }
+
+    const safe = f => {
+      try { f(); } catch (x) { toast(x.message, 1); }
+    };
+
+    function go(r) {
+      rota = r === 'estoque' ? 'produtos' : r;
+      edit = null;
+      if (rota !== 'vender') ultima = null;
+      render();
+    }
+
+    function render() {
+      $('#nav').innerHTML = NAV.map(([k, l]) => `
+        <button data-go="${k}" class="${k === rota ? 'on' : ''}" ${k === rota ? 'aria-current="page"' : ''}>
+          <span class="nav-pill">${svg(k, 20)}</span>
+          <span>${l}</span>
+        </button>
+      `).join('');
+
+      safe(() => {
+        $('#app').innerHTML = `<div class="view-enter">${V[rota]()}</div>`;
+      });
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    }
+
+    const initials = name => String(name || '?').trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase();
+
+    const lucroTxt = (c, v, q) => {
+      const l = VF.lucro(c, v, q);
+      return `Lucro bruto: <strong>${R(l.un)}</strong> / un. · <strong>${R(l.pot)}</strong> potencial no estoque`;
+    };
+
+    const stockHintText = p => {
+      if (!p || Number(p.estoque || 0) <= 0) {
+        return 'Produto sem estoque disponível.';
+      }
+      const q = Number(p.estoque);
+      return `${q} ${q === 1 ? 'unidade disponível' : 'unidades disponíveis'} em estoque.`;
+    };
+
+    const fld = (id, l, v, t, x, ph, extraClass = '') => `
+      <div class="field">
+        <label for="${id}">${l}</label>
+        <input class="in ${extraClass}" id="${id}" type="${t || 'text'}" value="${e(v)}" placeholder="${e(ph || '')}" ${x || ''}>
+      </div>
+    `;
+
+    function listC(q) {
+      q = String(q || '').toLowerCase().trim();
+      const all = VF.get('clientes');
+      const l = all.filter(c => [c.nome, c.telefone, VF.fmtTel(c.telefone), c.companhia, c.pelotao].join(' ').toLowerCase().includes(q));
+
+      if (!all.length) {
+        return `
+          <div class="card empty">
+            <div class="empty-ico">${svg('clientes', 26)}</div>
+            <h3>Nenhum cliente cadastrado</h3>
+            <p>Cadastre seus colegas para agilizar as vendas e enviar comprovantes no WhatsApp.</p>
+            <button class="btn-soft" data-act="newc">${svg('plus', 18)} Cadastrar primeiro cliente</button>
+          </div>
+        `;
+      }
+      if (!l.length) {
+        return `<div class="card empty"><p>Nenhum cliente encontrado para "<strong>${e(q)}</strong>".</p></div>`;
+      }
+
+      return l.map(c => `
+        <div class="card">
+          <div class="entity-head">
+            <div class="avatar" aria-hidden="true">${e(initials(c.nome))}</div>
+            <div class="entity-info">
+              <h3 class="entity-title">${e(c.nome)}</h3>
+              <div class="entity-sub">${e(VF.fmtTel(c.telefone))}</div>
+              <div class="badges">
+                ${c.companhia ? `<span class="badge green">${e(c.companhia)}</span>` : ''}
+                ${c.pelotao ? `<span class="badge">${e(c.pelotao)}</span>` : ''}
+              </div>
+            </div>
+          </div>
+          <div class="actions-row">
+            <a class="btn-soft" target="_blank" rel="noopener" href="https://wa.me/${VF.waNum(c.telefone)}">${svg('wa', 16)} WhatsApp</a>
+            <button class="btn-outline" data-act="editc" data-t="${c.telefone}">Editar</button>
+            <button class="btn-danger" data-act="delc" data-t="${c.telefone}">Excluir</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    const cartLin = () => {
+      const ps = VF.get('produtos');
+      return cart.map(i => ({
+        produto: i.produto,
+        qtd: i.qtd,
+        preco: (ps.find(p => p.nome === i.produto) || { venda: 0 }).venda
+      }));
+    };
+
+    function resumo(v) {
+      return `
+        <div style="margin:10px 0">
+          ${v.itens.map(i => `
+            <div class="sum-row">
+              <span><strong>${i.qtd}×</strong> ${e(i.produto)}</span>
+              <span>${R(i.qtd * i.preco)}</span>
+            </div>
+          `).join('')}
+        </div>
+        <div class="sum-row">
+          <span>Valor original</span>
+          <span>${R(v.original)}</span>
+        </div>
+        ${v.primeiro ? `
+          <div class="sum-row">
+            <span>Acréscimo dia primeiro (+R$ 1,00/un.)</span>
+            <span>+ ${R(v.acrescimo)}</span>
+          </div>
+        ` : ''}
+        <div class="sum-total">
+          <span>Valor final</span>
+          <span>${R(v.total)}</span>
+        </div>
+        ${v.primeiro ? `
+          <div class="badges" style="margin-top:10px">
+            <span class="badge green">${svg('cal', 14)} Pagamento previsto: ${VF.br(v.previsto)}</span>
+          </div>
+        ` : ''}
+      `;
+    }
+
+    const V = {
+      home() {
+        const s = VF.stats();
+        const pr = VF.verificar();
+        return `
+          <section class="hero">
+            <span class="hero-eyebrow">MVP · Controle na palma da mão</span>
+            <h1>Bem-vindo ao Vendinha Fácil</h1>
+            <p>Acompanhe seu estoque, registre vendas em segundos e envie comprovantes pelo WhatsApp.</p>
+            <button class="hero-cta" data-go="vender">
+              ${svg('vender', 20)} Realizar nova venda
+            </button>
+          </section>
+
+          ${pr.length ? `<div class="card warn">${pr.map(e).join('<br>')}</div>` : ''}
+
+          <div class="section-label">Resumo do seu comércio</div>
+          <div class="kpi-grid">
+            <div class="kpi-card kpi-link" role="button" tabindex="0" data-go="clientes" aria-label="Ir para Clientes">
+              <div class="kpi-top">
+                <span class="kpi-lbl">Clientes</span>
+                <span class="kpi-ico">${svg('clientes', 18)}</span>
+              </div>
+              <div class="kpi-bottom">
+                <span class="kpi-val">${s.clientes}</span>
+                <span class="kpi-cta-hint">Abrir ${svg('chevron', 15)}</span>
+              </div>
+            </div>
+
+            <div class="kpi-card kpi-link" role="button" tabindex="0" data-go="produtos" aria-label="Ir para Estoque">
+              <div class="kpi-top">
+                <span class="kpi-lbl">Estoque</span>
+                <span class="kpi-ico">${svg('produtos', 18)}</span>
+              </div>
+              <div class="kpi-bottom">
+                <span class="kpi-val">${s.unidades} <small class="kpi-unit">${s.produtos} ${s.produtos === 1 ? 'item' : 'itens'}</small></span>
+                <span class="kpi-cta-hint">Abrir ${svg('chevron', 15)}</span>
+              </div>
+            </div>
+
+            <div class="kpi-card kpi-link wide" role="button" tabindex="0" data-go="historico" aria-label="Ir para Histórico e Total de vendas">
+              <div>
+                <div class="kpi-lbl">Total de vendas</div>
+                <div class="kpi-val green" style="margin-top:4px">${R(s.vendas)}</div>
+              </div>
+              <span class="kpi-cta-hint">Ver histórico ${svg('chevron', 16)}</span>
+            </div>
+          </div>
+
+          <div class="section-label">Segurança dos dados</div>
+          <div class="card">
+            <h3>Backup local (JSON)</h3>
+            <p class="entity-sub" style="margin-bottom:12px">
+              Os registros ficam salvos apenas neste navegador. Exporte um arquivo de backup para guardar ou restaurar em outro aparelho.
+            </p>
+            <div class="actions-row" style="margin-top:0">
+              <button class="btn-soft" data-act="exp">${svg('download', 17)} Exportar JSON</button>
+              <label class="btn-outline" for="imp" style="margin:0">${svg('upload', 17)} Importar JSON</label>
+              <input type="file" id="imp" accept=".json,application/json" hidden>
+            </div>
+          </div>
+        `;
+      },
+
+      clientes() {
+        if (edit !== null) {
+          const c = edit;
+          return `
+            <div class="page-head">
+              <div>
+                <h1>${c.old ? 'Editar cliente' : 'Novo cliente'}</h1>
+                <p class="page-sub">O telefone identifica cada cliente sem duplicidade.</p>
+              </div>
+            </div>
+            <div class="card">
+              ${fld('c_nome', 'Nome completo', c.nome, 'text', '', 'Ex.: Sd Silva')}
+              ${fld('c_tel', 'Telefone (com DDD)', c.telefone, 'tel', 'inputmode="tel"', 'Ex.: 61999990000')}
+              <div class="form-grid-2">
+                ${fld('c_comp', 'Companhia', c.companhia, 'text', '', 'Ex.: 1ª Cia')}
+                ${fld('c_pel', 'Pelotão', c.pelotao, 'text', '', 'Ex.: 2º Pel')}
+              </div>
+              <button class="btn" data-act="savec">${svg('check', 19)} Salvar cliente</button>
+              <button class="btn-outline btn-block" style="margin-top:8px" data-act="cancel">Cancelar</button>
+            </div>
+          `;
+        }
+
+        const total = VF.get('clientes').length;
+        return `
+          <div class="page-head">
+            <div>
+              <h1>Clientes</h1>
+              <p class="page-sub">${total} ${total === 1 ? 'cliente cadastrado' : 'clientes cadastrados'}</p>
+            </div>
+            <button class="btn-soft" data-act="newc">${svg('plus', 18)} Novo</button>
+          </div>
+          <div class="search-wrap">
+            ${svg('search', 18)}
+            <input class="in" id="q" type="search" placeholder="Buscar por nome, telefone, companhia ou pelotão">
+          </div>
+          <div id="lst">${listC('')}</div>
+        `;
+      },
+
+      produtos() {
+        if (edit !== null) {
+          const p = edit;
+          const custoFmt = p.custo !== undefined && p.custo !== '' ? VF.fmtMoneyInput(p.custo, true) : '';
+          const vendaFmt = p.venda !== undefined && p.venda !== '' ? VF.fmtMoneyInput(p.venda, true) : '';
+          const estVal = p.estoque !== undefined && p.estoque !== '' ? p.estoque : '';
+          return `
+            <div class="page-head">
+              <div>
+                <h1>${p.old ? 'Editar item no estoque' : 'Novo item no estoque'}</h1>
+                <p class="page-sub">Calcule sua margem e controle o estoque disponível.</p>
+              </div>
+            </div>
+            <div class="card">
+              ${fld('p_nome', 'Nome do produto', p.nome, 'text', '', 'Ex.: Refrigerante Lata 350ml')}
+              <div class="form-grid-2">
+                ${fld('p_custo', 'Preço de custo (R$)', custoFmt, 'text', 'inputmode="decimal" autocomplete="off"', 'R$ 0,00', 'money-input')}
+                ${fld('p_venda', 'Preço de venda (R$)', vendaFmt, 'text', 'inputmode="decimal" autocomplete="off"', 'R$ 0,00', 'money-input')}
+              </div>
+              ${fld('p_est', 'Estoque atual (unidades)', estVal, 'number', 'min="0" step="1"', '0')}
+
+              <div class="card ok" id="lucro" style="margin:12px 0;font-size:0.9rem">
+                ${lucroTxt(custoFmt, vendaFmt, estVal)}
+              </div>
+
+              <div class="field">
+                <label for="p_img">Imagem do produto (opcional)</label>
+                <div class="upload-box">
+                  <div class="pv-box" id="pv-wrap">
+                    ${p.imagem ? `<img id="pv" src="${p.imagem}" alt="Prévia">` : `<span id="pv-empty">Sem imagem</span><img id="pv" alt="Prévia" hidden>`}
+                  </div>
+                  <div style="flex:1;min-width:0">
+                    <input class="in" style="margin:0;padding:8px" id="p_img" type="file" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp">
+                    <div class="entity-sub" style="margin-top:4px">PNG, JPEG, JPG ou WebP. Redimensionada automaticamente.</div>
+                  </div>
+                </div>
+              </div>
+
+              <button class="btn" data-act="savep">${svg('check', 19)} Salvar no estoque</button>
+              <button class="btn-outline btn-block" style="margin-top:8px" data-act="cancel">Cancelar</button>
+            </div>
+          `;
+        }
+
+        const l = VF.get('produtos');
+        return `
+          <div class="page-head">
+            <div>
+              <h1>Estoque</h1>
+              <p class="page-sub">${l.length} ${l.length === 1 ? 'item cadastrado' : 'itens cadastrados'}</p>
+            </div>
+            <button class="btn-soft" data-act="newp">${svg('plus', 18)} Novo</button>
+          </div>
+          ${l.length ? l.map(p => {
+            const estBadge = p.estoque === 0 ? 'red' : (p.estoque < 5 ? 'amber' : 'green');
+            const estLabel = p.estoque === 0 ? 'Sem estoque' : `${p.estoque} em estoque`;
+            return `
+              <div class="card">
+                <div class="entity-head">
+                  <div class="prod-thumb">
+                    ${p.imagem ? `<img src="${p.imagem}" alt="${e(p.nome)}">` : svg('produtos', 24)}
+                  </div>
+                  <div class="entity-info">
+                    <h3 class="entity-title">${e(p.nome)}</h3>
+                    <div class="entity-sub">Custo ${R(p.custo)} · Venda <strong style="color:var(--text)">${R(p.venda)}</strong></div>
+                    <div class="badges">
+                      <span class="badge ${estBadge}">${estLabel}</span>
+                      <span class="badge">${lucroTxt(p.custo, p.venda, p.estoque).replace(/<[^>]+>/g, '')}</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="actions-row">
+                  <button class="btn-outline" data-act="editp" data-t="${e(p.nome)}">Editar</button>
+                  <button class="btn-danger" data-act="delp" data-t="${e(p.nome)}">Excluir</button>
+                </div>
+              </div>
+            `;
+          }).join('') : `
+            <div class="card empty">
+              <div class="empty-ico">${svg('produtos', 26)}</div>
+              <h3>Nenhum item no estoque</h3>
+              <p>Adicione os produtos que você vende para controlar preços, lucro e estoque.</p>
+              <button class="btn-soft" data-act="newp">${svg('plus', 18)} Cadastrar primeiro item</button>
+            </div>
+          `}
+        `;
+      },
+
+      vender() {
+        if (ultima) {
+          return `
+            <div class="page-head">
+              <div>
+                <h1>Venda concluída!</h1>
+                <p class="page-sub">Estoque atualizado e registro salvo no histórico.</p>
+              </div>
+            </div>
+            <div class="card ok">
+              <div class="entity-head" style="margin-bottom:8px">
+                <div class="avatar" aria-hidden="true">${e(initials(ultima.cliente))}</div>
+                <div>
+                  <h3 class="entity-title">${e(ultima.cliente)}</h3>
+                  <div class="entity-sub">Data: ${VF.br(ultima.data)}</div>
+                </div>
+              </div>
+              ${resumo(ultima)}
+            </div>
+            <a class="btn-wa" target="_blank" rel="noopener" href="${VF.waUrl(ultima)}">
+              ${svg('wa', 20)} Compartilhar comprovante no WhatsApp
+            </a>
+            <button class="btn-outline btn-block" style="margin-top:10px" data-act="nova">
+              ${svg('plus', 18)} Registrar outra venda
+            </button>
+          `;
+        }
+
+        const cs = VF.get('clientes');
+        const ps = VF.get('produtos');
+        if (!cs.length || !ps.length) {
+          return `
+            <div class="page-head">
+              <div>
+                <h1>Nova venda</h1>
+                <p class="page-sub">Prepare seu cadastro antes de vender.</p>
+              </div>
+            </div>
+            <div class="card empty">
+              <div class="empty-ico">${svg('vender', 26)}</div>
+              <h3>Faltam dados para vender</h3>
+              <p>Cadastre pelo menos um cliente e um item no estoque para iniciar uma venda.</p>
+              <button class="btn" data-go="${cs.length ? 'produtos' : 'clientes'}">
+                Ir para ${cs.length ? 'Estoque' : 'Clientes'}
+              </button>
+            </div>
+          `;
+        }
+
+        if (!vcli || !cs.some(x => x.telefone === vcli)) vcli = cs[0].telefone;
+        if (!vprod || !ps.some(p => p.nome === vprod)) {
+          const avail = ps.filter(p => p.estoque > 0);
+          vprod = avail.length ? avail[0].nome : ps[0].nome;
+        }
+        const selectedProd = ps.find(p => p.nome === vprod) || ps[0];
+
+        const lin = cartLin();
+        const c = VF.calc(lin, prim);
+
+        return `
+          <div class="page-head">
+            <div>
+              <h1>Nova venda</h1>
+              <p class="page-sub">Monte o carrinho e escolha a condição de pagamento.</p>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="field">
+              <label for="v_cli">1. Selecione o cliente</label>
+              <select id="v_cli">
+                ${cs.map(x => `<option value="${x.telefone}" ${x.telefone === vcli ? 'selected' : ''}>${e(x.nome)} (${e(VF.fmtTel(x.telefone))})</option>`).join('')}
+              </select>
+            </div>
+
+            <div class="field" style="margin-bottom:12px">
+              <label for="v_prod">2. Escolha o produto</label>
+              <select id="v_prod">
+                ${ps.map(p => `<option value="${e(p.nome)}" ${p.nome === vprod ? 'selected' : ''} ${p.estoque < 1 ? 'disabled' : ''}>${e(p.nome)} — ${R(p.venda)}</option>`).join('')}
+              </select>
+              <div id="v_stock_hint" class="stock-hint" aria-live="polite">${e(stockHintText(selectedProd))}</div>
+            </div>
+
+            <div class="field" style="margin-bottom:0">
+              <label for="v_qtd">3. Quantidade de unidades</label>
+              <div class="stepper">
+                <button type="button" class="stepper-btn" data-act="qminus" aria-label="Diminuir quantidade">−</button>
+                <input class="in" id="v_qtd" type="number" value="1" min="1" step="1">
+                <button type="button" class="stepper-btn" data-act="qplus" aria-label="Aumentar quantidade">+</button>
+              </div>
+            </div>
+
+            <button class="btn-soft btn-block" style="margin-top:12px" data-act="add">
+              ${svg('plus', 18)} Adicionar ao carrinho
+            </button>
+          </div>
+
+          <div class="card">
+            <div class="entity-head" style="justify-content:space-between;margin-bottom:6px">
+              <h3 style="margin:0">Carrinho (${c.unidades} ${c.unidades === 1 ? 'un.' : 'uns.'})</h3>
+              ${lin.length ? `<button class="btn-danger btn-sm" data-act="clearcart">Limpar</button>` : ''}
+            </div>
+
+            ${lin.length ? lin.map((i, n) => `
+              <div class="cart-item">
+                <div>
+                  <strong>${i.qtd}× ${e(i.produto)}</strong>
+                  <div class="entity-sub">${R(i.preco)} cada · Subtotal ${R(i.qtd * i.preco)}</div>
+                </div>
+                <button class="btn-danger btn-sm" data-act="rm" data-i="${n}" aria-label="Remover ${e(i.produto)}">Remover</button>
+              </div>
+            `).join('') : `<p class="entity-sub" style="margin:8px 0">Nenhum item adicionado ainda.</p>`}
+
+            <label class="toggle-card ${prim ? 'active' : ''}" for="v_prim">
+              <div>
+                <span class="toggle-title">Pagar dia primeiro?</span>
+                <span class="toggle-desc">Acrescenta R$ 1,00 por unidade vendida</span>
+              </div>
+              <span class="sw">
+                <input type="checkbox" id="v_prim" ${prim ? 'checked' : ''}>
+                <i></i>
+              </span>
+            </label>
+
+            <div class="sum-row">
+              <span>Valor original</span>
+              <span>${R(c.original)}</span>
+            </div>
+            ${prim ? `
+              <div class="sum-row">
+                <span>Acréscimo (${c.unidades} ${c.unidades === 1 ? 'unidade' : 'unidades'})</span>
+                <span>+ ${R(c.acrescimo)}</span>
+              </div>
+              <div class="badges" style="margin:6px 0">
+                <span class="badge green">${svg('cal', 14)} Previsto para: ${VF.br(c.previsto)}</span>
+              </div>
+            ` : ''}
+            <div class="sum-total">
+              <span>Total a pagar</span>
+              <span>${R(c.total)}</span>
+            </div>
+          </div>
+
+          <button class="btn" data-act="conf" ${lin.length ? '' : 'disabled'}>
+            ${svg('check', 20)} Confirmar venda
+          </button>
+        `;
+      },
+
+      historico() {
+        const l = VF.get('vendas').slice().reverse();
+        const fin = VF.resumoFinanceiro();
+        const saidas = VF.get('saidas').slice().reverse();
+
+        const salesHtml = l.length ? l.map(v => {
+          const pago = VF.getSalePaid(v);
+          const pendente = VF.getSalePending(v);
+          return `
+            <div class="card">
+              <div class="entity-head" style="justify-content:space-between;align-items:flex-start">
+                <div>
+                  <h3 class="entity-title">${e(v.cliente)}</h3>
+                  <div class="entity-sub">Data: ${VF.br(v.data)}</div>
+                </div>
+                <div style="text-align:right">
+                  <div class="kpi-val green" style="font-size:1.15rem">${R(v.total)}</div>
+                </div>
+              </div>
+
+              <div class="badges">
+                <span class="badge ${v.primeiro ? 'amber' : 'green'}">
+                  Pagar dia primeiro: ${v.primeiro ? 'Sim' : 'Não'}
+                </span>
+                <span class="badge">
+                  Recebido: ${R(pago)}
+                </span>
+                ${v.primeiro ? `
+                  <span class="badge ${pendente > 0 ? 'amber' : 'green'}">
+                    Saldo dia 1º: ${R(pendente)}
+                  </span>
+                ` : ''}
+              </div>
+
+              ${Array.isArray(v.itens) && v.itens.length ? `
+                <div class="entity-sub" style="margin-top:8px">
+                  Itens: ${v.itens.map(i => `${i.qtd}× ${e(i.produto)}`).join(', ')}
+                </div>
+              ` : ''}
+
+              ${pendente > 0 ? `
+                <div class="partial-pay-box">
+                  <input class="in money-input partial-inp" id="pay_${e(v.id)}" type="text" inputmode="decimal" autocomplete="off" placeholder="R$ 0,00" aria-label="Valor do pagamento para ${e(v.cliente)}">
+                  <button class="btn-soft btn-sm" data-act="pagar" data-id="${e(v.id)}">Registrar pagamento</button>
+                </div>
+              ` : ''}
+
+              <div class="actions-row">
+                <a class="btn-soft" target="_blank" rel="noopener" href="${VF.waUrl(v)}">
+                  ${svg('wa', 16)} Enviar comprovante
+                </a>
+              </div>
+            </div>
+          `;
+        }).join('') : `
+          <div class="card empty">
+            <div class="empty-ico">${svg('historico', 26)}</div>
+            <h3>Nenhuma venda registrada</h3>
+            <p>As vendas confirmadas aparecerão aqui com opção de reenvio pelo WhatsApp.</p>
+            <button class="btn-soft" data-go="vender">${svg('vender', 18)} Fazer primeira venda</button>
+          </div>
+        `;
+
+        const resumoHtml = `
+          <div class="card fin-summary-card">
+            <h3 style="margin:0 0 10px">Resumo financeiro</h3>
+            <div class="fin-metrics">
+              <div class="fin-row">
+                <span class="fin-lbl">Total de vendas</span>
+                <strong class="fin-val green">${R(fin.totalVendas)}</strong>
+              </div>
+              <div class="fin-row">
+                <span class="fin-lbl">Total de entradas</span>
+                <strong class="fin-val green">${R(fin.totalEntradas)}</strong>
+              </div>
+              <div class="fin-row">
+                <span class="fin-lbl">Total de saídas</span>
+                <strong class="fin-val red">${R(fin.totalSaidas)}</strong>
+              </div>
+              <div class="fin-row highlight">
+                <span class="fin-lbl">Total a receber no dia 1º</span>
+                <strong class="fin-val amber">${R(fin.totalAReceberDia1)}</strong>
+              </div>
+            </div>
+
+            <div class="fin-divider"></div>
+            <h3 style="margin:0 0 8px">Registrar saída</h3>
+            <div class="field">
+              <label for="s_desc">Descrição da saída</label>
+              <input class="in" id="s_desc" type="text" placeholder="Ex.: Reposição de bebidas">
+            </div>
+            <div class="field">
+              <label for="s_val">Valor da saída (R$)</label>
+              <input class="in money-input" id="s_val" type="text" inputmode="decimal" autocomplete="off" placeholder="R$ 0,00">
+            </div>
+            <button class="btn-outline btn-block" data-act="addsaida">${svg('plus', 17)} Adicionar saída</button>
+
+            ${saidas.length ? `
+              <div class="saidas-list">
+                ${saidas.map(s => `
+                  <div class="saida-item">
+                    <div>
+                      <strong>${e(s.descricao)}</strong>
+                      <div class="entity-sub">${VF.br(s.data)} · ${R(s.valor)}</div>
+                    </div>
+                    <button class="btn-danger btn-sm" data-act="delsaida" data-id="${e(s.id)}" aria-label="Excluir saída ${e(s.descricao)}">Excluir</button>
+                  </div>
+                `).join('')}
+              </div>
+            ` : ''}
+          </div>
+        `;
+
+        return `
+          <div class="page-head">
+            <div>
+              <h1>Histórico</h1>
+              <p class="page-sub">${l.length} ${l.length === 1 ? 'venda registrada' : 'vendas registradas'}</p>
+            </div>
+          </div>
+          <div class="history-layout">
+            <section class="history-col" aria-label="Histórico de vendas">
+              <h2 class="section-heading">Histórico de vendas</h2>
+              ${salesHtml}
+            </section>
+            <aside class="summary-col" aria-label="Resumo financeiro">
+              ${resumoHtml}
+            </aside>
+          </div>
+        `;
+      }
+    };
+
+    const A = {
+      newc() { edit = {}; },
+      cancel() { edit = null; },
+      savec() {
+        VF.saveCliente({
+          nome: $('#c_nome').value,
+          telefone: $('#c_tel').value,
+          companhia: $('#c_comp').value,
+          pelotao: $('#c_pel').value
+        }, edit.old);
+        toast('Cliente salvo com sucesso!');
+        edit = null;
+      },
+      editc(t) {
+        const c = VF.get('clientes').find(x => x.telefone === t.dataset.t);
+        edit = Object.assign({ old: c.telefone }, c);
+      },
+      delc(t) {
+        if (!confirm('Deseja realmente excluir este cliente?')) return;
+        VF.delCliente(t.dataset.t);
+        toast('Cliente excluído.');
+      },
+      newp() { edit = {}; },
+      savep() {
+        VF.saveProduto({
+          nome: $('#p_nome').value,
+          custo: $('#p_custo').value,
+          venda: $('#p_venda').value,
+          estoque: $('#p_est').value,
+          imagem: edit.imagem
+        }, edit.old);
+        toast('Item salvo no estoque!');
+        edit = null;
+      },
+      editp(t) {
+        const p = VF.get('produtos').find(x => x.nome === t.dataset.t);
+        edit = Object.assign({ old: p.nome }, p);
+      },
+      delp(t) {
+        if (!confirm('Deseja realmente excluir este item do estoque?')) return;
+        VF.delProduto(t.dataset.t);
+        cart = cart.filter(i => i.produto !== t.dataset.t);
+        toast('Item excluído do estoque.');
+      },
+      qminus() {
+        const inp = $('#v_qtd');
+        const v = Math.max(1, (parseInt(inp.value, 10) || 1) - 1);
+        inp.value = v;
+        return 1;
+      },
+      qplus() {
+        const inp = $('#v_qtd');
+        const v = Math.max(1, (parseInt(inp.value, 10) || 1) + 1);
+        inp.value = v;
+        return 1;
+      },
+      add() {
+        const n = $('#v_prod').value;
+        const q = Number($('#v_qtd').value);
+        const p = VF.get('produtos').find(x => x.nome === n);
+        if (!p) throw new Error('Selecione um produto.');
+        if (!Number.isInteger(q) || q < 1) throw new Error('Informe uma quantidade válida.');
+        const j = cart.find(x => x.produto === n);
+        const ja = j ? j.qtd : 0;
+        if (ja + q > p.estoque) {
+          throw new Error('Estoque insuficiente: disponível ' + p.estoque + ', já no carrinho ' + ja + '.');
+        }
+        j ? (j.qtd += q) : cart.push({ produto: n, qtd: q });
+        toast('Adicionado ao carrinho.');
+      },
+      rm(t) {
+        cart.splice(Number(t.dataset.i), 1);
+      },
+      clearcart() {
+        cart = [];
+      },
+      conf() {
+        ultima = VF.vender($('#v_cli').value, cart, prim);
+        cart = [];
+        prim = false;
+        toast('Venda registrada com sucesso!');
+      },
+      nova() {
+        ultima = null;
+      },
+      pagar(t) {
+        const id = t.dataset.id;
+        const inp = document.getElementById('pay_' + id);
+        VF.registrarPagamento(id, inp ? inp.value : '');
+        toast('Pagamento registrado!');
+      },
+      addsaida() {
+        VF.saveSaida($('#s_desc').value, $('#s_val').value);
+        toast('Saída registrada!');
+      },
+      delsaida(t) {
+        VF.delSaida(t.dataset.id);
+        toast('Saída removida.');
+      },
+      exp() {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([VF.exportar()], { type: 'application/json' }));
+        a.download = 'vendinha-backup-' + VF.iso(new Date()) + '.json';
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+        toast('Backup JSON exportado!');
+        return 1;
+      }
+    };
+
+    document.addEventListener('click', ev => {
+      const t = ev.target.closest('[data-go],[data-act]');
+      if (!t) return;
+      if (t.dataset.go) {
+        ev.preventDefault();
+        return go(t.dataset.go);
+      }
+      safe(() => {
+        if (A[t.dataset.act](t) !== 1) render();
+      });
+    });
+
+    document.addEventListener('keydown', ev => {
+      if (ev.key === 'Enter' || ev.key === ' ') {
+        const navTarget = ev.target.closest('[data-go][role="button"]');
+        if (navTarget) {
+          ev.preventDefault();
+          go(navTarget.dataset.go);
+        }
+      }
+    });
+
+    document.addEventListener('change', ev => {
+      const t = ev.target;
+      if (t.id === 'v_cli') vcli = t.value;
+      else if (t.id === 'v_prod') {
+        vprod = t.value;
+        const p = VF.get('produtos').find(x => x.nome === vprod);
+        const hint = $('#v_stock_hint');
+        if (hint) hint.textContent = stockHintText(p);
+      } else if (t.id === 'v_prim') {
+        prim = t.checked;
+        render();
+      } else if (t.id === 'p_img' && t.files[0]) {
+        VF.imgArquivo(t.files[0]).then(u => {
+          edit.imagem = u;
+          const pv = $('#pv');
+          const empty = $('#pv-empty');
+          if (pv) { pv.src = u; pv.hidden = false; }
+          if (empty) empty.hidden = true;
+          toast('Imagem carregada.');
+        }).catch(x => toast(x.message, 1));
+      } else if (t.id === 'imp' && t.files[0]) {
+        const f = t.files[0];
+        t.value = '';
+        f.text().then(tx => {
+          VF.validar(tx);
+          if (confirm('Substituir TODOS os dados atuais pelo backup? Esta ação não pode ser desfeita.')) {
+            VF.importar(tx);
+            toast('Backup restaurado com sucesso!');
+            render();
+          }
+        }).catch(x => toast(x.message, 1));
+      }
+    });
+
+    document.addEventListener('focusout', ev => {
+      const t = ev.target;
+      if (t.classList && t.classList.contains('money-input')) {
+        const val = VF.parseBRL(t.value);
+        if (Number.isFinite(val)) {
+          t.value = VF.brl(val);
+        } else {
+          t.value = '';
+        }
+        if (/^p_(custo|venda)$/.test(t.id) && $('#lucro')) {
+          $('#lucro').innerHTML = lucroTxt($('#p_custo').value, $('#p_venda').value, $('#p_est').value);
+        }
+      }
+    });
+
+    document.addEventListener('input', ev => {
+      const t = ev.target;
+      if (t.classList && t.classList.contains('money-input')) {
+        t.value = VF.fmtMoneyInput(t.value, false, String(ev.inputType || '').startsWith('delete'));
+      }
+      if (t.id === 'q') {
+        $('#lst').innerHTML = listC(t.value);
+      } else if (/^p_(custo|venda|est)$/.test(t.id)) {
+        $('#lucro').innerHTML = lucroTxt($('#p_custo').value, $('#p_venda').value, $('#p_est').value);
+      }
+    });
+
+    updateNetStatus();
+    render();
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    }
+  </script>
+</body>
+</html>
